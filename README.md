@@ -9,7 +9,7 @@
 1. MNIST：跑 `train_mnist.py` 会自动下  
 2. 垃圾数据：下载 [data_en.zip](https://ascend-professional-construction-dataset.obs.cn-north-4.myhuaweicloud.com/MindStudio-pc/data_en.zip)，解压到 `data_en/`
 
-## 怎么跑
+## 运行说明
 
 ```bash
 # 1. 预训练
