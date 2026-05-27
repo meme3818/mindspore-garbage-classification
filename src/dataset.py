@@ -1,4 +1,4 @@
-"""MNIST 与垃圾分类数据集加载。"""
+# 读 MNIST 和垃圾分类数据
 
 import os
 
@@ -8,11 +8,10 @@ import mindspore.dataset.vision as vision
 import mindspore.dataset.transforms as transforms
 from mindspore import dtype as mstype
 
-from src.config import BATCH_SIZE, GARBAGE_CLASSES, IMAGE_SIZE, MNIST_DIR, NUM_CHANNELS
+from src.config import BATCH_SIZE, GARBAGE_CLASSES, IMAGE_SIZE, MNIST_DIR
 
 
 def _garbage_preprocess_train(image):
-    """训练集预处理：灰度化 + 随机水平翻转增强。"""
     import random
     from PIL import Image
 
@@ -20,6 +19,7 @@ def _garbage_preprocess_train(image):
         pil = Image.fromarray(image.astype(np.uint8), mode="L")
     else:
         pil = Image.fromarray(image.astype(np.uint8)).convert("L")
+    # 训练时随机翻转，增加一点样本
     if random.random() > 0.5:
         pil = pil.transpose(Image.FLIP_LEFT_RIGHT)
     pil = pil.resize((IMAGE_SIZE, IMAGE_SIZE), Image.BILINEAR)
@@ -29,7 +29,6 @@ def _garbage_preprocess_train(image):
 
 
 def _garbage_preprocess_eval(image):
-    """测试集预处理：无随机增强，保证评估稳定可复现。"""
     from PIL import Image
 
     if image.ndim == 2:
@@ -43,7 +42,6 @@ def _garbage_preprocess_eval(image):
 
 
 def create_mnist_dataset(data_path, batch_size=BATCH_SIZE, train=True, repeat_size=1):
-    """加载 MNIST 数据集（28x28 灰度 -> 32x32）。"""
     if train:
         dataset = ds.MnistDataset(data_path, usage="train", shuffle=True)
     else:
@@ -68,7 +66,6 @@ def create_mnist_dataset(data_path, batch_size=BATCH_SIZE, train=True, repeat_si
 
 
 def download_mnist(target_dir=MNIST_DIR):
-    """下载 MNIST 数据集到本地。"""
     import gzip
     import urllib.request
 
@@ -82,17 +79,16 @@ def download_mnist(target_dir=MNIST_DIR):
         gz_path = os.path.join(target_dir, name + ".gz")
         out_path = os.path.join(target_dir, name)
         if not os.path.exists(out_path):
-            print(f"Downloading {name}...")
+            print("下载", name, "...")
             urllib.request.urlretrieve(base_url + name + ".gz", gz_path)
             with gzip.open(gz_path, "rb") as f_in:
                 with open(out_path, "wb") as f_out:
                     f_out.write(f_in.read())
             os.remove(gz_path)
-    print(f"MNIST dataset ready at {target_dir}")
+    print("MNIST 已放到", target_dir)
 
 
 def create_garbage_dataset(data_path, batch_size=BATCH_SIZE, train=True):
-    """加载 26 类垃圾分类 RGB 图像，转灰度并缩放到 32x32。"""
     split = "train" if train else "test"
     path = os.path.join(data_path, split)
     class_index = {name: idx for idx, name in enumerate(GARBAGE_CLASSES)}
@@ -111,6 +107,6 @@ def create_garbage_dataset(data_path, batch_size=BATCH_SIZE, train=True):
     )
     if train:
         dataset = dataset.shuffle(buffer_size=500)
-    # 测试集保留尾批，避免丢弃样本导致准确率波动
+    # 测试别 drop 最后一批，不然准确率会跳
     dataset = dataset.batch(batch_size, drop_remainder=train)
     return dataset

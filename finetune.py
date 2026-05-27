@@ -1,13 +1,6 @@
-"""
-垃圾分类微调脚本，支持三种策略：freeze / full / lora
-运行示例:
-  python finetune.py --mode freeze
-  python finetune.py --mode full
-  python finetune.py --mode lora
-"""
+# 垃圾分类微调：python finetune.py --mode freeze|full|lora
 
 import argparse
-import copy
 import os
 import sys
 
@@ -31,48 +24,42 @@ from src.trainer import (
 
 
 def build_network(mode):
-    """根据微调模式构建网络并配置可训练参数。"""
-    network = LeNet5(num_class=NUM_CLASSES, num_channel=NUM_CHANNELS)
-    load_pretrained_except_head(network, PRETRAIN_CKPT, skip_prefixes=("fc3",))
-
-    extra_info = {}
+    net = LeNet5(num_class=NUM_CLASSES, num_channel=NUM_CHANNELS)
+    load_pretrained_except_head(net, PRETRAIN_CKPT, skip_prefixes=("fc3",))
 
     if mode == "freeze":
-        freeze_backbone(network, network.backbone_layers)
-        trainable = get_classifier_params(network)
-        extra_info = {
-            "frozen_layers": list(network.backbone_layers),
-            "trainable_layers": [network.classifier_layer],
-            "strategy": "冻结 conv1/conv2/fc1/fc2，仅训练 fc3 分类头",
+        freeze_backbone(net, net.backbone_layers)
+        trainable = get_classifier_params(net)
+        extra = {
+            "frozen_layers": list(net.backbone_layers),
+            "trainable_layers": ["fc3"],
+            "strategy": "只训最后一层 fc3",
         }
-
     elif mode == "full":
-        trainable = network.trainable_params()
-        extra_info = {
+        trainable = net.trainable_params()
+        extra = {
             "frozen_layers": [],
             "trainable_layers": ["conv1", "conv2", "fc1", "fc2", "fc3"],
-            "strategy": "全量微调，所有层参与训练，学习率应较小",
+            "strategy": "全部层一起训",
         }
-
     elif mode == "lora":
-        network = apply_lora_to_lenet(network)
-        trainable = get_lora_trainable_params(network)
-        extra_info = describe_lora_config()
-
+        net = apply_lora_to_lenet(net)
+        trainable = get_lora_trainable_params(net)
+        extra = describe_lora_config()
     else:
-        raise ValueError(f"未知微调模式: {mode}")
+        raise ValueError("mode 只能是 freeze / full / lora")
 
-    total, trainable_count = count_parameters(network)
-    print(f"总参数量: {total:,} | 可训练参数量: {trainable_count:,}")
-    return network, trainable, extra_info
+    total, n_train = count_parameters(net)
+    print(f"总参数量: {total:,} | 可训练参数量: {n_train:,}")
+    return net, trainable, extra
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Fine-tune LeNet5 on garbage classification")
-    parser.add_argument("--mode", type=str, required=True, choices=["freeze", "full", "lora"])
-    parser.add_argument("--device", type=str, default="CPU", choices=["CPU", "GPU"])
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--mode", required=True, choices=["freeze", "full", "lora"])
+    parser.add_argument("--device", default="CPU", choices=["CPU", "GPU"])
     parser.add_argument("--epochs", type=int, default=EPOCHS)
-    parser.add_argument("--lr", type=float, default=None, help="默认: freeze=0.01, full/lora=0.001")
+    parser.add_argument("--lr", type=float, default=None)
     args = parser.parse_args()
 
     if not os.path.exists(PRETRAIN_CKPT):
@@ -80,31 +67,23 @@ def main():
         sys.exit(1)
 
     setup_context(args.device)
-
-    lr = args.lr
-    if lr is None:
-        lr = 0.01 if args.mode == "freeze" else FINETUNE_LR
+    lr = args.lr if args.lr is not None else (0.01 if args.mode == "freeze" else FINETUNE_LR)
 
     ds_train = create_garbage_dataset(DATA_DIR, batch_size=BATCH_SIZE, train=True)
     ds_test = create_garbage_dataset(DATA_DIR, batch_size=BATCH_SIZE, train=False)
 
-    network, trainable_params, extra_info = build_network(args.mode)
+    net, trainable, extra = build_network(args.mode)
 
     print("=" * 50)
     print(f"微调模式: {args.mode.upper()} | lr={lr} | epochs={args.epochs}")
     print("=" * 50)
 
     result = train_and_evaluate(
-        network=network,
-        train_dataset=ds_train,
-        eval_dataset=ds_test,
-        lr=lr,
-        epochs=args.epochs,
-        trainable_params=trainable_params,
-        ckpt_prefix=f"garbage_{args.mode}",
+        net, ds_train, ds_test, lr=lr, epochs=args.epochs,
+        trainable_params=trainable, ckpt_prefix="garbage_" + args.mode,
     )
     result["mode"] = args.mode
-    save_result(f"finetune_{args.mode}", result, extra_info)
+    save_result("finetune_" + args.mode, result, extra)
 
     print(f"\n[{args.mode}] 测试准确率: {result['accuracy']:.4f}")
     print(f"[{args.mode}] 训练耗时: {result['train_time_sec']}s")

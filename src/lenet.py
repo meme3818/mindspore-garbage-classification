@@ -1,12 +1,10 @@
-"""LeNet5 基础模型与改进版 LeNet5Plus。"""
+# LeNet5，参考教材/官方示例改的
 
 import mindspore.nn as nn
 from mindspore.common.initializer import Normal
 
 
 class LeNet5(nn.Cell):
-    """标准 LeNet5：2 卷积 + 3 全连接。"""
-
     def __init__(self, num_class=10, num_channel=1):
         super().__init__()
         self.conv1 = nn.Conv2d(num_channel, 6, 5, pad_mode="valid")
@@ -29,6 +27,7 @@ class LeNet5(nn.Cell):
 
     @property
     def backbone_layers(self):
+        # 冻结微调时要冻住的层
         return ("conv1", "conv2", "fc1", "fc2")
 
     @property
@@ -37,7 +36,7 @@ class LeNet5(nn.Cell):
 
 
 class LeNet5Plus(nn.Cell):
-    """改进 LeNet5：卷积后 BatchNorm + 全连接前 Dropout，提升泛化能力。"""
+    # 自己加的改进：BN + Dropout，实验第四节对比用
 
     def __init__(self, num_class=10, num_channel=1, dropout=0.3):
         super().__init__()

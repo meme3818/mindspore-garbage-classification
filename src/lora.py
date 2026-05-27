@@ -1,21 +1,17 @@
-"""LoRA（Low-Rank Adaptation）层实现，用于参数高效微调。"""
+# LoRA 微调，在 fc 层旁边加个小分支，参数少训得快
 
 import mindspore.nn as nn
 from mindspore.common.initializer import HeUniform
 
 
 class LoRADense(nn.Cell):
-    """
-    对全连接层施加 LoRA 微调。
-    原始权重 W 冻结，新增低秩分解 ΔW = B @ A，输出 y = Wx + (α/r) * B(Ax)。
-    """
+    # 原 Dense 不动，多加 lora_a、lora_b 两条支路
 
     def __init__(self, dense_layer, rank=4, alpha=8):
         super().__init__()
         self.original = dense_layer
         in_features = dense_layer.in_channels
         out_features = dense_layer.out_channels
-        self.rank = rank
         self.scaling = alpha / rank
         self.lora_a = nn.Dense(in_features, rank, has_bias=False, weight_init=HeUniform())
         self.lora_b = nn.Dense(rank, out_features, has_bias=False, weight_init=HeUniform())
@@ -33,10 +29,6 @@ def _freeze_cell(cell):
 
 
 def apply_lora_to_lenet(network, rank=4, alpha=8):
-    """
-    在 LeNet5 的 fc1、fc2 上应用 LoRA。
-    冻结 conv1、conv2 的卷积权重；fc1/fc2 原始权重冻结，仅训练 LoRA 分支与 fc3。
-    """
     _freeze_cell(network.conv1)
     _freeze_cell(network.conv2)
 
@@ -46,12 +38,10 @@ def apply_lora_to_lenet(network, rank=4, alpha=8):
     _freeze_cell(fc2_orig)
     network.fc1 = LoRADense(fc1_orig, rank=rank, alpha=alpha)
     network.fc2 = LoRADense(fc2_orig, rank=rank, alpha=alpha)
-
     return network
 
 
 def get_lora_trainable_params(network):
-    """收集 LoRA 可训练参数 + 分类头 fc3。"""
     params = []
     for name in ("fc1", "fc2"):
         layer = getattr(network, name)
@@ -62,13 +52,10 @@ def get_lora_trainable_params(network):
 
 
 def describe_lora_config():
+    # 写实验报告时抄这段说明即可
     return {
         "frozen_layers": ["conv1", "conv2"],
         "lora_layers": ["fc1", "fc2"],
         "trainable_layers": ["fc1.lora_a", "fc1.lora_b", "fc2.lora_a", "fc2.lora_b", "fc3"],
-        "description": (
-            "conv1/conv2 完全冻结保留 MNIST 低级特征；"
-            "fc1/fc2 原始权重冻结，通过 rank=4 的 LoRA 分支学习任务相关的高层特征；"
-            "fc3 随机初始化并全量训练以适配 26 类输出。"
-        ),
+        "strategy": "conv 冻住；fc1/fc2 用 LoRA；fc3 重新训（26类）",
     }

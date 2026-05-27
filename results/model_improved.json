@@ -1,13 +1,13 @@
 {
   "experiment": "model_improved",
-  "accuracy": 0.5576923076923077,
-  "train_time_sec": 27.77,
-  "memory_before_mb": 316.47,
-  "memory_after_mb": 364.36,
+  "accuracy": 0.5,
+  "train_time_sec": 23.99,
+  "memory_before_mb": 315.92,
+  "memory_after_mb": 355.82,
   "total_params": 63132,
   "trainable_params": 63088,
   "epochs": 50,
   "lr": 0.003,
   "model": "LeNet5Plus",
-  "improvements": "BatchNorm2d + Dropout(0.3, fc3前)"
+  "improvements": "BatchNorm2d + Dropout(0.3)"
 }
