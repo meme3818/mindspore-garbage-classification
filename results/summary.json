@@ -1,0 +1,75 @@
+{
+  "freeze": {
+    "accuracy": 0.11328125,
+    "train_time_sec": 27.57,
+    "memory_before_mb": 202.72,
+    "memory_after_mb": 300.53,
+    "total_params": 63044,
+    "trainable_params": 2210,
+    "epochs": 50,
+    "lr": 0.01,
+    "mode": "freeze",
+    "frozen_layers": [
+      "conv1",
+      "conv2",
+      "fc1",
+      "fc2"
+    ],
+    "trainable_layers": [
+      "fc3"
+    ],
+    "strategy": "冻结 conv1/conv2/fc1/fc2，仅训练 fc3 分类头"
+  },
+  "full": {
+    "accuracy": 0.28515625,
+    "train_time_sec": 29.38,
+    "memory_before_mb": 304.21,
+    "memory_after_mb": 340.9,
+    "total_params": 63044,
+    "trainable_params": 63044,
+    "epochs": 50,
+    "lr": 0.001,
+    "mode": "full",
+    "frozen_layers": [],
+    "trainable_layers": [
+      "conv1",
+      "conv2",
+      "fc1",
+      "fc2",
+      "fc3"
+    ],
+    "strategy": "全量微调，所有层参与训练，学习率应较小"
+  },
+  "lora": {
+    "accuracy": 0.296875,
+    "train_time_sec": 29.91,
+    "memory_before_mb": 342.18,
+    "memory_after_mb": 383.56,
+    "total_params": 65940,
+    "trainable_params": 5106,
+    "epochs": 50,
+    "lr": 0.001,
+    "mode": "lora",
+    "frozen_layers": [
+      "conv1",
+      "conv2"
+    ],
+    "lora_layers": [
+      "fc1",
+      "fc2"
+    ],
+    "trainable_layers": [
+      "fc1.lora_a",
+      "fc1.lora_b",
+      "fc2.lora_a",
+      "fc2.lora_b",
+      "fc3"
+    ],
+    "description": "conv1/conv2 完全冻结保留 MNIST 低级特征；fc1/fc2 原始权重冻结，通过 rank=4 的 LoRA 分支学习任务相关的高层特征；fc3 随机初始化并全量训练以适配 26 类输出。"
+  },
+  "model_comparison": {
+    "baseline_acc": 0.2890625,
+    "improved_acc": 0.23828125,
+    "delta": -0.05078125
+  }
+}

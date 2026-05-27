@@ -1,0 +1,13 @@
+{
+  "experiment": "model_baseline",
+  "accuracy": 0.5307692307692308,
+  "train_time_sec": 23.76,
+  "memory_before_mb": 210.88,
+  "memory_after_mb": 303.42,
+  "total_params": 63044,
+  "trainable_params": 63044,
+  "epochs": 50,
+  "lr": 0.003,
+  "model": "LeNet5",
+  "improvements": "无"
+}

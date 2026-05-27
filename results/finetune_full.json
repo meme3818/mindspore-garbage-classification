@@ -1,0 +1,21 @@
+{
+  "experiment": "finetune_full",
+  "accuracy": 0.5961538461538461,
+  "train_time_sec": 27.51,
+  "memory_before_mb": 213.14,
+  "memory_after_mb": 325.0,
+  "total_params": 63044,
+  "trainable_params": 63044,
+  "epochs": 50,
+  "lr": 0.003,
+  "mode": "full",
+  "frozen_layers": [],
+  "trainable_layers": [
+    "conv1",
+    "conv2",
+    "fc1",
+    "fc2",
+    "fc3"
+  ],
+  "strategy": "全量微调，所有层参与训练，学习率应较小"
+}

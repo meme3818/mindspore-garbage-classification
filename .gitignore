@@ -1,0 +1,34 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+dist/
+build/
+*.so
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# 数据集与压缩包（体积大，请按 README 自行下载）
+data_en/
+data_en.zip
+data/
+MNIST_Data/
+
+# 模型权重（运行 train_mnist.py 后本地生成）
+checkpoints/
+*.ckpt
+
+# MindSpore 调试产物
+rank_0/
+*.ir
+
+# 实验日志（可选保留 results/*.json，此处忽略大日志）
+results/experiment_log.txt
+
+# OS
+.DS_Store
+Thumbs.db

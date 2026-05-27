@@ -1,0 +1,28 @@
+{
+  "experiment": "finetune_lora",
+  "accuracy": 0.296875,
+  "train_time_sec": 29.91,
+  "memory_before_mb": 342.18,
+  "memory_after_mb": 383.56,
+  "total_params": 65940,
+  "trainable_params": 5106,
+  "epochs": 50,
+  "lr": 0.001,
+  "mode": "lora",
+  "frozen_layers": [
+    "conv1",
+    "conv2"
+  ],
+  "lora_layers": [
+    "fc1",
+    "fc2"
+  ],
+  "trainable_layers": [
+    "fc1.lora_a",
+    "fc1.lora_b",
+    "fc2.lora_a",
+    "fc2.lora_b",
+    "fc3"
+  ],
+  "description": "conv1/conv2 完全冻结保留 MNIST 低级特征；fc1/fc2 原始权重冻结，通过 rank=4 的 LoRA 分支学习任务相关的高层特征；fc3 随机初始化并全量训练以适配 26 类输出。"
+}
